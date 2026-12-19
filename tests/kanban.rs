@@ -297,3 +297,24 @@ async fn a_board_description_has_a_length_limit(app: Application) {
         .assert_unprocessable()
         .assert_invalid(&["description"]);
 }
+
+#[laravel::test]
+async fn the_boards_list_counts_what_is_to_do_and_in_progress(app: Application) {
+    let roadmap = board().await;
+    let empty = board().await;
+    ticket(&roadmap).await;
+    ticket(&roadmap).await;
+    let started = ticket(&roadmap).await;
+    app.put(format!("/api/tickets/{}/status", started.id))
+        .json(json!({ "status": "progress" }))
+        .await
+        .assert_ok();
+
+    app.get("/api/boards")
+        .await
+        .assert_ok()
+        .assert_json(json!([
+            { "id": roadmap.id, "title": "Product Roadmap", "todo_count": 2, "progress_count": 1 },
+            { "id": empty.id, "todo_count": 0, "progress_count": 0 },
+        ]));
+}

@@ -27,7 +27,7 @@ All routes are under `/api` and speak JSON.
 
 | Method | Route | What it does |
 |---|---|---|
-| `GET` `POST` | `/boards` | List boards, create one (`title`, optional `description`) |
+| `GET` `POST` | `/boards` | List boards, each with its `todo_count` and `progress_count`; create one (`title`, optional `description`) |
 | `GET` | `/boards/{id}` | A board with its To Do / In Progress / Done columns |
 | `PATCH` | `/boards/{id}` | Change the title and/or description |
 | `POST` | `/boards/{id}/tickets` | Create a ticket (`title`, `tag`, optional `description`, `ai`) |

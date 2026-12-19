@@ -40,10 +40,32 @@ struct Column {
     tickets: Vec<Ticket>,
 }
 
-pub async fn index() -> laravel::Result<Json<Vec<Board>>> {
-    let boards = Board::query().order_by(Board::id).get().await?;
+/// A board in the boards list, with how much is waiting and how much is being worked on.
+#[derive(Serialize)]
+pub struct BoardSummary {
+    #[serde(flatten)]
+    board: Board,
+    todo_count: usize,
+    progress_count: usize,
+}
 
-    Ok(Json(boards))
+pub async fn index() -> laravel::Result<Json<Vec<BoardSummary>>> {
+    let boards = Board::query().order_by(Board::id).get().await?;
+    let tickets = Ticket::query().get().await?;
+
+    let count = |board: &Board, status: TicketStatus| {
+        tickets.iter().filter(|t| t.board_id == board.id && t.status == status).count()
+    };
+    let summaries = boards
+        .into_iter()
+        .map(|board| BoardSummary {
+            todo_count: count(&board, TicketStatus::Todo),
+            progress_count: count(&board, TicketStatus::Progress),
+            board,
+        })
+        .collect();
+
+    Ok(Json(summaries))
 }
 
 pub async fn store(Valid(input): Valid<NewBoard>) -> laravel::Result<(StatusCode, Json<Board>)> {
